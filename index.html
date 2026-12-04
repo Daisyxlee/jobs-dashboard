@@ -194,6 +194,11 @@ function headerHTML(){
 function footerHTML(){
   return '<footer>Jobs · DLX Solution LLC · Snapshot of '+ts(DATA.refreshedAtMs)+'</footer>';
 }
+function rerunURL(j){
+  return 'https://github.com/Daisyxlee/jobs-dashboard/issues/new?title='
+    + encodeURIComponent('Rerun request: '+j.id)
+    + '&body=' + encodeURIComponent('Please rerun this job. Requested from the Jobs dashboard page.\n\nJob: '+j.title+' ('+j.id+')');
+}
 function jobCard(j){
   return '<article class="card" data-status="'+j.status+'" onclick="showJob(\''+j.id+'\')">'
     + '<div class="area">'+esc(j.area)+'</div>'
@@ -206,6 +211,7 @@ function jobCard(j){
     + '<div>Runs: <b>'+j.runCount+'</b> · Success: <b>'+j.successCount+'</b> · Failed: <b>'+j.failureCount+'</b></div>'
     + '</div>'
     + (j.statusNote?'<div class="note">'+esc(j.statusNote)+'</div>':'')
+    + (j.lastStatus==='failed'?'<div><a class="rerun" href="'+rerunURL(j)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">Rerun this job</a></div>':'')
     + '</article>';
 }
 
@@ -229,7 +235,8 @@ function home(){ currentView = {name:"home"};
     + '<div class="snapshot">Static snapshot generated <b>'+ts(DATA.refreshedAtMs)+'</b> from the live Jobs dashboard. '
     + 'The live version refreshes itself daily, picks up new jobs automatically, and archives finished ones. '
     + 'Open any job to drill down — scope, run history, and links to the actual postings so you can click through and verify.<br>'
-    + 'This page loads the newest published data every time you open or refresh it.<br>'
+    + 'This page loads the newest published data every time you open or refresh it, and keeps checking every minute while it stays open. '
+    + 'A failed job has a Rerun button: it opens the request on GitHub — press Submit there and the job reruns; the result appears here after.<br>'
     + '<button class="appbtn" id="refreshBtn" onclick="refreshData(true)">Refresh data</button></div>'
     + '<div class="counts">'
     + '<div class="count" onclick="jumpToStatus(\'active\')"><div class="n">'+counts.active+'</div><div class="l">On track</div></div>'
@@ -250,6 +257,7 @@ function home(){ currentView = {name:"home"};
     + acts.slice(0,12).map(x=>'<div class="row">'+runBadge(x.r.status)
       +' <b>'+esc(x.j.title)+'</b> <span class="when">finished '+ts(x.r.finishedAtMs,true)+'</span>'
       + (x.r.resultSummary?'<div class="note">'+esc(x.r.resultSummary)+'</div>':'')
+      + (x.r.status==='failed' && newestFailed[x.j.id]===x.r ?'<div><a class="rerun" href="'+rerunURL(x.j)+'" target="_blank" rel="noopener">Rerun this job</a></div>':'')
       + '</div>').join("")
     + '</div>';
   if(archived.length){
@@ -300,7 +308,7 @@ function showJob(id){ currentView = {name:"job", id:id};
     h += '<table class="runs"><tr><th>Scheduled</th><th>Started</th><th>Finished</th><th>Status</th><th>Result</th></tr>'
       + runs.map(r=>{ var isNewestFailed = (r.status==='failed' && !seenFailed); if(isNewestFailed) seenFailed = true;
           return '<tr><td>'+ts(r.scheduledForMs,true)+'</td><td>'+ts(r.startedAtMs,true)+'</td><td>'+ts(r.finishedAtMs,true)+'</td>'
-          + '<td>'+runBadge(r.status)+'</td><td class="sum">'+esc(r.resultSummary||r.errorText||"—")+'</td></tr>'; }).join("")
+          + '<td>'+runBadge(r.status)+(isNewestFailed?' <a class="rerun" href="'+rerunURL(j)+'" target="_blank" rel="noopener">Rerun</a>':'')+'</td><td class="sum">'+esc(r.resultSummary||r.errorText||"—")+'</td></tr>'; }).join("")
       + '</table>';
   } else {
     h += '<div class="note">No runs recorded yet.</div>';
@@ -311,6 +319,7 @@ function showJob(id){ currentView = {name:"job", id:id};
 }
 home();
 refreshData(false);
+setInterval(function(){ refreshData(false); }, 60000);
 </script>
 </body>
 </html>
