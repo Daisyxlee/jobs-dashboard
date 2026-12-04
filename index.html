@@ -36,6 +36,8 @@
     border-radius:var(--radius-lg);padding:12px 14px;text-align:center;box-shadow:var(--shadow-sm)}
   .count .n{font-size:26px;font-weight:700;color:var(--navy)}
   .count .l{color:var(--gray-600);font-size:12.5px;text-transform:uppercase;letter-spacing:.6px}
+  .count{cursor:pointer} .count:hover{border-color:var(--blue)}
+  .flash{animation:flashring 1.6s ease} @keyframes flashring{0%,60%{box-shadow:0 0 0 3px var(--blue)}100%{box-shadow:var(--shadow-sm)}}
   h2.section{font-size:19px;margin:28px 0 12px;border-left:4px solid var(--blue);padding-left:10px;color:var(--navy)}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
   .card{background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius-lg);
@@ -166,7 +168,7 @@ function footerHTML(){
   return '<footer>Jobs · DLX Solution LLC · Snapshot of '+ts(DATA.refreshedAtMs)+'</footer>';
 }
 function jobCard(j){
-  return '<article class="card" onclick="showJob(\''+j.id+'\')">'
+  return '<article class="card" data-status="'+j.status+'" onclick="showJob(\''+j.id+'\')">'
     + '<div class="area">'+esc(j.area)+'</div>'
     + '<h3>'+esc(j.title)+'</h3>'
     + '<span class="badge b-'+j.status+'">'+statusLabel(j.status)+'</span>'
@@ -181,6 +183,12 @@ function jobCard(j){
     + '</article>';
 }
 
+function jumpToStatus(status){
+  var el = document.querySelector('[data-status="'+status+'"]');
+  if(!el) return;
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
 function home(){
   const counts = {active:0,attention:0,pending:0,archived:0};
   jobs.forEach(j=>{ if(counts[j.status]!=null) counts[j.status]++; });
@@ -189,15 +197,17 @@ function home(){
   const acts = [];
   jobs.forEach(j=>{ (DATA.runsByJob[j.id]||[]).forEach(r=>acts.push({j:j,r:r})); });
   acts.sort((a,b)=>b.r.finishedAtMs-a.r.finishedAtMs);
+  var newestFailed = {};
+  acts.forEach(x=>{ if(x.r.status==='failed' && !newestFailed[x.j.id]) newestFailed[x.j.id]=x.r; });
   let h = headerHTML()
     + '<div class="snapshot">Static snapshot generated <b>'+ts(DATA.refreshedAtMs)+'</b> from the live Jobs dashboard. '
     + 'The live version refreshes itself daily, picks up new jobs automatically, and archives finished ones. '
     + 'Open any job to drill down — scope, run history, and links to the actual postings so you can click through and verify.</div>'
     + '<div class="counts">'
-    + '<div class="count"><div class="n">'+counts.active+'</div><div class="l">On track</div></div>'
-    + '<div class="count"><div class="n">'+counts.attention+'</div><div class="l">Needs attention</div></div>'
-    + '<div class="count"><div class="n">'+counts.pending+'</div><div class="l">Pending</div></div>'
-    + '<div class="count"><div class="n">'+counts.archived+'</div><div class="l">Archived</div></div>'
+    + '<div class="count" onclick="jumpToStatus(\'active\')"><div class="n">'+counts.active+'</div><div class="l">On track</div></div>'
+    + '<div class="count" onclick="jumpToStatus(\'attention\')"><div class="n">'+counts.attention+'</div><div class="l">Needs attention</div></div>'
+    + '<div class="count" onclick="jumpToStatus(\'pending\')"><div class="n">'+counts.pending+'</div><div class="l">Pending</div></div>'
+    + '<div class="count" onclick="jumpToStatus(\'archived\')"><div class="n">'+counts.archived+'</div><div class="l">Archived</div></div>'
     + '</div>';
   if(nextUp){
     h += '<h2 class="section">Next up</h2><div class="upcoming"><div class="row">'
@@ -212,7 +222,7 @@ function home(){
     + acts.slice(0,12).map(x=>'<div class="row">'+runBadge(x.r.status)
       +' <b>'+esc(x.j.title)+'</b> <span class="when">finished '+ts(x.r.finishedAtMs,true)+'</span>'
       + (x.r.resultSummary?'<div class="note">'+esc(x.r.resultSummary)+'</div>':'')
-      + (x.r.status==='failed'?'<div><a class="rerun" href="https://muse.ai" target="_blank" rel="noopener">Rerun</a></div>':'')
+      + (x.r.status==='failed' && newestFailed[x.j.id]===x.r ?'<div><a class="rerun" href="https://muse.ai" target="_blank" rel="noopener">Rerun</a></div>':'')
       + '</div>').join("")
     + '</div>';
   if(archived.length){
@@ -259,9 +269,11 @@ function showJob(id){
   }
   h += '<h2 class="section">Run history</h2>';
   if(runs.length){
+    var seenFailed = false;
     h += '<table class="runs"><tr><th>Scheduled</th><th>Started</th><th>Finished</th><th>Status</th><th>Result</th></tr>'
-      + runs.map(r=>'<tr><td>'+ts(r.scheduledForMs,true)+'</td><td>'+ts(r.startedAtMs,true)+'</td><td>'+ts(r.finishedAtMs,true)+'</td>'
-        + '<td>'+runBadge(r.status)+'</td><td class="sum">'+esc(r.resultSummary||r.errorText||"—")+'</td></tr>').join("")
+      + runs.map(r=>{ var isNewestFailed = (r.status==='failed' && !seenFailed); if(isNewestFailed) seenFailed = true;
+          return '<tr><td>'+ts(r.scheduledForMs,true)+'</td><td>'+ts(r.startedAtMs,true)+'</td><td>'+ts(r.finishedAtMs,true)+'</td>'
+          + '<td>'+runBadge(r.status)+(isNewestFailed?' <a class="rerun" href="https://muse.ai" target="_blank" rel="noopener">Rerun</a>':'')+'</td><td class="sum">'+esc(r.resultSummary||r.errorText||"—")+'</td></tr>'; }).join("")
       + '</table>';
   } else {
     h += '<div class="note">No runs recorded yet.</div>';
