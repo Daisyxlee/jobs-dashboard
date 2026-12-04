@@ -52,6 +52,8 @@
   .b-archived{background:var(--gray-100);color:var(--gray-600);border-color:var(--gray-400)}
   .b-succeeded{background:#ecfdf5;color:#047857;border-color:#6ee7b7}
   .b-failed{background:#fef2f2;color:var(--red);border-color:#fca5a5}
+  .appbtn{display:inline-block;margin-top:8px;background:var(--blue);color:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;text-decoration:none}
+  .appbtn:hover{background:var(--blue-dark);text-decoration:none}
   .rerun{display:inline-block;margin-left:8px;background:var(--white);border:1px solid var(--red);color:var(--red);border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none}
   .rerun:hover{background:var(--red);color:#fff;text-decoration:none}
   .meta{color:var(--gray-600);font-size:13px}
@@ -179,7 +181,7 @@ function jobCard(j){
     + '<div>Runs: <b>'+j.runCount+'</b> · Success: <b>'+j.successCount+'</b> · Failed: <b>'+j.failureCount+'</b></div>'
     + '</div>'
     + (j.statusNote?'<div class="note">'+esc(j.statusNote)+'</div>':'')
-    + (j.lastStatus==='failed'?'<div><a class="rerun" href="https://muse.ai" target="_blank" rel="noopener" onclick="event.stopPropagation()">Rerun</a></div>':'')
+    + (j.lastStatus==='failed'?'<div><a class="rerun" href="https://muse.ai/library/artifacts/jobs-dashboard" target="_blank" rel="noopener" onclick="event.stopPropagation()">Rerun in the app</a></div>':'')
     + '</article>';
 }
 
@@ -202,7 +204,10 @@ function home(){
   let h = headerHTML()
     + '<div class="snapshot">Static snapshot generated <b>'+ts(DATA.refreshedAtMs)+'</b> from the live Jobs dashboard. '
     + 'The live version refreshes itself daily, picks up new jobs automatically, and archives finished ones. '
-    + 'Open any job to drill down — scope, run history, and links to the actual postings so you can click through and verify.</div>'
+    + 'Open any job to drill down — scope, run history, and links to the actual postings so you can click through and verify.<br>'
+    + 'Refresh and Rerun are functions of the live Jobs app — they run there on their own, no token needed. '
+    + 'This public page is a static snapshot, so its buttons open the app where those functions work.<br>'
+    + '<a class="appbtn" href="https://muse.ai/library/artifacts/jobs-dashboard" target="_blank" rel="noopener">Open the live Jobs app — Refresh &amp; Rerun</a></div>'
     + '<div class="counts">'
     + '<div class="count" onclick="jumpToStatus(\'active\')"><div class="n">'+counts.active+'</div><div class="l">On track</div></div>'
     + '<div class="count" onclick="jumpToStatus(\'attention\')"><div class="n">'+counts.attention+'</div><div class="l">Needs attention</div></div>'
@@ -222,7 +227,7 @@ function home(){
     + acts.slice(0,12).map(x=>'<div class="row">'+runBadge(x.r.status)
       +' <b>'+esc(x.j.title)+'</b> <span class="when">finished '+ts(x.r.finishedAtMs,true)+'</span>'
       + (x.r.resultSummary?'<div class="note">'+esc(x.r.resultSummary)+'</div>':'')
-      + (x.r.status==='failed' && newestFailed[x.j.id]===x.r ?'<div><a class="rerun" href="https://muse.ai" target="_blank" rel="noopener">Rerun</a></div>':'')
+      + (x.r.status==='failed' && newestFailed[x.j.id]===x.r ?'<div><a class="rerun" href="https://muse.ai/library/artifacts/jobs-dashboard" target="_blank" rel="noopener">Rerun in the app</a></div>':'')
       + '</div>').join("")
     + '</div>';
   if(archived.length){
@@ -273,7 +278,7 @@ function showJob(id){
     h += '<table class="runs"><tr><th>Scheduled</th><th>Started</th><th>Finished</th><th>Status</th><th>Result</th></tr>'
       + runs.map(r=>{ var isNewestFailed = (r.status==='failed' && !seenFailed); if(isNewestFailed) seenFailed = true;
           return '<tr><td>'+ts(r.scheduledForMs,true)+'</td><td>'+ts(r.startedAtMs,true)+'</td><td>'+ts(r.finishedAtMs,true)+'</td>'
-          + '<td>'+runBadge(r.status)+(isNewestFailed?' <a class="rerun" href="https://muse.ai" target="_blank" rel="noopener">Rerun</a>':'')+'</td><td class="sum">'+esc(r.resultSummary||r.errorText||"—")+'</td></tr>'; }).join("")
+          + '<td>'+runBadge(r.status)+(isNewestFailed?' <a class="rerun" href="https://muse.ai/library/artifacts/jobs-dashboard" target="_blank" rel="noopener">Rerun in the app</a>':'')+'</td><td class="sum">'+esc(r.resultSummary||r.errorText||"—")+'</td></tr>'; }).join("")
       + '</table>';
   } else {
     h += '<div class="note">No runs recorded yet.</div>';
