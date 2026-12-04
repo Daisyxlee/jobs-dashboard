@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobs Dashboard — DLX Solution</title>
+<style>
+  :root{
+    --bg:#0d1420; --panel:#16202f; --panel2:#1b2839; --line:#2a3a50;
+    --text:#e8eef6; --muted:#93a5bb; --accent:#f5821f; --accent2:#ffb066;
+    --ok:#3fb97f; --bad:#e5604f; --warn:#e8a33d; --pend:#7d93ad;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5}
+  a{color:var(--accent2)}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
+  header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;
+    border-bottom:2px solid var(--accent);padding-bottom:14px;margin-bottom:8px}
+  header.top h1{margin:0;font-size:28px;letter-spacing:.3px}
+  header.top .sub{color:var(--muted);font-size:13.5px}
+  .snapshot{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:10px 14px;margin:14px 0 20px;color:var(--muted);font-size:13.5px}
+  .snapshot b{color:var(--text)}
+  .counts{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+  .count{flex:1 1 120px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;text-align:center}
+  .count .n{font-size:26px;font-weight:700}
+  .count .l{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.6px}
+  h2.section{font-size:19px;margin:28px 0 12px;border-left:4px solid var(--accent);padding-left:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:16px 16px 13px;cursor:pointer;transition:border-color .15s,transform .15s}
+  .card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .card h3{margin:0 0 4px;font-size:16.5px}
+  .card .area{color:var(--accent2);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;
+    font-weight:600;margin:6px 0 8px}
+  .b-active{background:#123527;color:var(--ok);border:1px solid var(--ok)}
+  .b-attention{background:#3a2a10;color:var(--warn);border:1px solid var(--warn)}
+  .b-pending{background:#22303f;color:var(--pend);border:1px solid var(--pend)}
+  .b-archived{background:#2a2f38;color:#a9b4c2;border:1px solid #55606e}
+  .b-succeeded{background:#123527;color:var(--ok);border:1px solid var(--ok)}
+  .b-failed{background:#3a1712;color:var(--bad);border:1px solid var(--bad)}
+  .meta{color:var(--muted);font-size:13px}
+  .meta div{margin:2px 0}
+  .meta b{color:var(--text);font-weight:600}
+  .note{font-size:13.5px;margin-top:8px;color:#c8d4e2}
+  .upcoming{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 16px}
+  .upcoming .row{display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .upcoming .row:last-child{border-bottom:none}
+  .upcoming .when{color:var(--accent2);font-weight:600;min-width:210px}
+  .activity{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 16px}
+  .activity .row{padding:9px 0;border-bottom:1px solid var(--line)}
+  .activity .row:last-child{border-bottom:none}
+  .activity .when{color:var(--muted);font-size:12.5px}
+  /* detail view */
+  .backbtn{background:none;border:1px solid var(--accent);color:var(--accent2);
+    border-radius:8px;padding:7px 14px;font-size:14px;cursor:pointer;margin-bottom:16px}
+  .backbtn:hover{background:var(--accent);color:#14100b}
+  .detail{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .detail h2{margin:2px 0 4px;font-size:22px}
+  ol.scope{margin:8px 0 4px;padding-left:22px}
+  ol.scope li{margin:5px 0}
+  ul.guards{margin:8px 0 4px;padding-left:20px;color:#c8d4e2}
+  table.runs{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+  table.runs th,table.runs td{border-bottom:1px solid var(--line);padding:8px 8px;
+    text-align:left;vertical-align:top}
+  table.runs th{color:var(--muted);font-weight:600;text-transform:uppercase;
+    font-size:11.5px;letter-spacing:.5px}
+  td.sum{max-width:430px;color:#c8d4e2}
+  footer{margin-top:36px;color:var(--muted);font-size:12.5px;text-align:center}
+  @media (max-width:640px){ .upcoming .when{min-width:0} td.sum{max-width:none} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const DATA = {"jobs":[{"area":"DLX Solution · Google Ads","cadenceLabel":"Daily · 5:00 PM PT","enabled":true,"endCondition":"Retires itself when the promo plan completes (credit used up) or the Jan 31, 2027 window closes.","failureCount":1,"guardrails":["Runs only in Daisy's own Chrome — Google blocks the cloud browser; a missed check is logged silently, never messaged.","Never changes budget, locations, schedule, keyword themes, or ad content; never touches the paused Performance Max-1 campaign.","The only account changes allowed are pausing or resuming the “Technology advisory” campaign, exactly as the phases direct."],"id":"dlx-promo-spend-manager","lastRunAtMs":1796346035000,"lastStatus":"failed","lastSuccessAtMs":null,"latestRunSummary":"DLX promo spend-manager run 2026-12-03 17:00 PST: required promo check could not be completed. The device browser (Daisy's own Chrome via Muse extension) was unavailable; the browser task ran in the cloud browser, which is not signed in as dlxsolution.us@gmail.com and Google blocks its sign-in. No promo figures were obtained, no account changes were made, and no message was sent to Daisy per the task body. Phase remains SPEND. The miss was appended to the promo state file's run log. Next check depends on device browser availability in a future run.","nextRunAtMs":1796432400000,"ownerLabel":"DLX Solution Google Ads optimization","runCount":1,"scheduleText":"Daily · 17:00 · user timezone","scopeItems":["Phase SPEND — check promo progress toward $500 of spend by Jan 31, 2027 (earns a $500 credit). At $500: pause the “Technology advisory” campaign, verify it shows Paused, and switch to WAIT_CREDIT.","Phase WAIT_CREDIT — watch Billing for the $500 credit. When it lands: resume the campaign, verify it is serving at $15/day, and switch to CONSUME.","Phase CONSUME — track the remaining credit. When it is used up: pause the campaign, report any amount charged to Daisy's card beyond the credit, and retire this job.","Reads and updates the promo state file every run; messages Daisy only at phase changes, the 45-day no-credit warning, and the credit-expiry warning."],"status":"attention","statusNote":"Last run couldn't complete: Daisy's Chrome (device browser) was unavailable, so no promo figures were read and no changes were made. Phase remains SPEND.","successCount":0,"title":"DLX Ads promo — spend manager"},{"area":"Shopping watch","cadenceLabel":"Every 3 hours","enabled":true,"endCondition":"Runs until Dec 13, 2026, or until the laptop comes back in stock.","failureCount":3,"guardrails":["A failed or blocked read is never treated as out of stock — if the cached page fails, retry with a live browser check before concluding anything."],"id":"asus-vivobook-costco-watch","lastRunAtMs":1796349903000,"lastStatus":"succeeded","lastSuccessAtMs":1796349903000,"latestRunSummary":null,"nextRunAtMs":1796360683000,"ownerLabel":"Costco ASUS Vivobook Flip 16 availability watch","runCount":15,"scheduleText":"Interval · every 3h · America/Los_Angeles","scopeItems":["Check the Costco product page for the ASUS Vivobook Flip 16″ OLED Touchscreen Laptop (item 2043542, model TP3607AA-IS99T) — in-stock / Add to Cart state and current price.","If it becomes buyable: message Daisy immediately with the price and product link, close the tracked item, and remove this schedule.","If still out of stock: stay silent and wait for the next run.","On Dec 13, 2026: if it never came back, send one final “watch ended” message, close the tracked item, and remove this schedule."],"status":"active","statusNote":null,"successCount":12,"title":"ASUS Vivobook Flip 16 — Costco stock watch"},{"area":"DLX Solution · Social content","cadenceLabel":"Every 48 hours","enabled":true,"endCondition":null,"failureCount":0,"guardrails":["Nothing is posted publicly without Daisy's recorded approval for that item.","No invented prices, clients, testimonials, or DLX results.","Daisy's personal phone number and home address stay out of all content."],"id":"dlx-content-daily","lastRunAtMs":1796320000000,"lastStatus":"succeeded","lastSuccessAtMs":1796320000000,"latestRunSummary":"Step 2 (production) complete — batch #1 assets finished. Built the YouTube Short production assets for the approved batch #1: 7 vertical 1080×1920 on-screen text cards (hook + 5 workflows + payoff/CTA, DLX branding) plus a storyboard/filming guide with timing and spoken lines — all 7 cards visually verified. Built a reusable square stat card (“11.5 hrs reclaimed”, Zapier) for the resurface round or an X/Facebook image post. Posted log updated; rotation advanced — next run is Step 3 (short-form myth-bust/pain-point set). Nothing was posted this run. Open items for Daisy: whether to post the stat card now, and the Short's pinned-comment article link stays held until the website article is approved.","nextRunAtMs":1796492520000,"ownerLabel":"DLX Solution social content program","runCount":1,"scheduleText":"Interval · every 48h · America/Los_Angeles","scopeItems":["Advance the 5-step rotation, one step per run: (1) draft a new batch from the next unused topic in the 12-topic research bank, (2) produce assets for the newest approved batch, (3) draft a short-form myth-bust / pain-point set, (4) draft the long-form article version, (5) review & plan and reset the rotation.","Each batch: flagship article plus LinkedIn post & carousel, Facebook post, Instagram caption, X thread, and YouTube Community post + Shorts script — every piece must pass Daisy's AEO Visibility Checklist.","Posting (only after Daisy's approval): Facebook Page and Instagram via connectors; LinkedIn, X, and YouTube through her own Chrome.","Cross-account seeding right after each post: Daisy's personal accounts repost/share with a comment where the platform supports it, like, and add a genuine comment — on every platform.","Update the posted log (approvals, posts, links, seeding status, rotation position) after every run."],"status":"active","statusNote":null,"successCount":1,"title":"DLX content program — production"},{"area":"DLX Solution · Social content","cadenceLabel":"Every 48 hours · starts 11:00 AM PT","enabled":true,"endCondition":null,"failureCount":0,"guardrails":["Escalates to Daisy instead of replying when a comment asks about prices, timelines, or commitments, is critical, or touches anything sensitive.","Never states prices, timelines, or commitments in a reply.","Messages Daisy only when something needs her attention — routine likes and thank-you replies stay silent."],"id":"dlx-engagement-daily","lastRunAtMs":null,"lastStatus":null,"lastSuccessAtMs":null,"latestRunSummary":null,"nextRunAtMs":1796410800000,"ownerLabel":"DLX Solution social content program","runCount":0,"scheduleText":"Interval · every 48h · America/Los_Angeles","scopeItems":["Check the DLX accounts on Facebook Page and Instagram for new comments, reactions, shares, and saves since the last check (LinkedIn, X, YouTube only via Daisy's Chrome when practical).","Auto-engage: like every new comment where the platform allows, and reply with thanks plus brief genuine feedback or a follow-up question — without asking Daisy first.","Seeding check: confirm every recent business post carries a like and a genuine comment from Daisy's personal account; fill Facebook gaps via the connector and report gaps on other platforms.","Resurface: for posts 48–72 hours old that clearly beat the account average, prepare a fresh-comment resurface (summary + open question) for Daisy's approval — never a verbatim repost.","Log notable audience questions and pain points in the posted log as future topic material."],"status":"pending","statusNote":"Scheduled — first run is Fri, Dec 4, 2026 at 11:00 AM PST.","successCount":0,"title":"DLX content program — engagement"},{"area":"This dashboard","cadenceLabel":"Daily","enabled":true,"endCondition":null,"failureCount":0,"guardrails":["Runs silently — no chat message; it only updates this dashboard's stored snapshot."],"id":"jobs-dashboard-refresh","lastRunAtMs":null,"lastStatus":null,"lastSuccessAtMs":null,"latestRunSummary":null,"nextRunAtMs":null,"ownerLabel":"Jobs Dashboard","runCount":0,"scheduleText":"Daily · silent space-action refresh","scopeItems":["Re-read every non-system scheduled job: status, last-run result, next-run time, and recent run history.","Add newly created jobs and workstreams automatically, with their scope and schedule.","Move jobs that finished, expired, or were removed into the Archive, keeping their full history."],"status":"pending","statusNote":"Keeps this page current; runs silently once a day.","successCount":0,"title":"Jobs Dashboard — daily refresh"},{"area":"DLX Solution · Google Ads","cadenceLabel":"Was: scheduled check","enabled":false,"endCondition":"Schedule removed after its single run on Dec 3, 2026.","failureCount":1,"guardrails":[],"id":"dlx-ads-review-check","lastRunAtMs":1796349624000,"lastStatus":"failed","lastSuccessAtMs":null,"latestRunSummary":"Dec 3, 2026 18:00 PST scheduled ad review check for DLX Solution Google Ads campaign 24588415610 could not be completed. The cloud browser reached the Google sign-in page but could not sign in as dlxsolution.us@gmail.com because no saved login exists for google.com and no one can enter one in a detached run. The dashboard was never reached, so the ad's approval status, campaign status, and change history after Dec 2, 2026 remain unverified. Per the task: no message was sent to Daisy; the attempt was logged. Resumes only if the check runs in Daisy's own Chrome (Muse extension) where the account is signed in.","nextRunAtMs":null,"ownerLabel":"DLX Solution Google Ads optimization","runCount":1,"scheduleText":"Schedule removed","scopeItems":["One-off scheduled check of the DLX “Technology advisory” campaign's ad approval status, campaign status, and change history in Google Ads (account dlxsolution.us@gmail.com, campaign 24588415610)."],"status":"archived","statusNote":"Ran once on Dec 3, 2026 and couldn't complete — Google sign-in isn't possible in the cloud browser. The schedule no longer exists, so this workstream is archived with its history. Campaign checks now happen through the promo spend manager's Chrome-based runs.","successCount":0,"title":"DLX Ads — review check"}],"refreshedAtMs":1796354324582,"runsByJob":{"asus-vivobook-costco-watch":[{"errorText":null,"finishedAtMs":1796349903000,"resultSummary":null,"scheduledForMs":1796349883000,"startedAtMs":1796349883000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":"The worker reported that the work is not finished; its report is in the result summary.","finishedAtMs":1796339158000,"resultSummary":"Scheduled check for ASUS Vivobook Flip 16 (Costco item 2043542) at 2026-12-03 15:04 PST could not complete. browser.open had no fresh copy within 180 min; the live browser task was blocked by Costco HTTP 429 rate-limit on the product page, so availability and price could not be determined. Per task rules this is not treated as out of stock; no alert sent, watch continues until Dec 13, 2026.","scheduledForMs":1796339083000,"startedAtMs":1796339083000,"status":"failed","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796328350000,"resultSummary":"Scheduled ASUS Vivobook Flip 16 Costco watch run completed. browser.open failed due to stale copy, but recovery via browser.browse succeeded. Live browser check at 12:04 PST confirmed the laptop is still not available to buy online (no Add to Cart; Delivery Unavailable for ZIP 92804; Garden Grove warehouse Not Sold In This Warehouse). Price $1,199.99 ($500 off). No alert sent; watch continues until Dec 13, 2026.","scheduledForMs":1796328283000,"startedAtMs":1796328283000,"status":"succeeded","triggerReason":"dependency_probe"},{"errorText":"Paused because the site showed a verification challenge. The worker's report is saved in the result summary; the job retries automatically once that is fixed.","finishedAtMs":1796318063000,"resultSummary":"2026-12-03 09:04 PST scheduled check for ASUS Vivobook Flip 16 (Costco item 2043542) could not verify availability or price. browser.open had no fresh copy within 180 min; live browser was blocked — Costco returned HTTP 429 then blank white pages on both the product page and homepage. Per task rules, no alert was sent and a failed read was not treated as out of stock; the watch continues with the next run retrying.","scheduledForMs":1796317483000,"startedAtMs":1796317483000,"status":"failed","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796306744000,"resultSummary":null,"scheduledForMs":1796306683000,"startedAtMs":1796306683000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796295893000,"resultSummary":null,"scheduledForMs":1796295883000,"startedAtMs":1796295883000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796285116000,"resultSummary":null,"scheduledForMs":1796285083000,"startedAtMs":1796285083000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796274303000,"resultSummary":null,"scheduledForMs":1796274283000,"startedAtMs":1796274283000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796263561000,"resultSummary":"Scheduled Costco stock watch check completed for ASUS Vivobook Flip 16 (item 2043542). browser.open failed to return a fresh copy within 180 minutes, but recovery succeeded via live browser task. Result: laptop is still not available to buy — no Add to Cart, purchase button shows “Delivery Unavailable,” Garden Grove warehouse “Not Sold In This Warehouse.” Current price $1,199.99 confirmed ($500 off, was $1,699.99; savings valid 11/30–12/13/26). No alert sent; watch continues until Dec 13, 2026.","scheduledForMs":1796263483000,"startedAtMs":1796263483000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796252698000,"resultSummary":null,"scheduledForMs":1796252683000,"startedAtMs":1796252683000,"status":"succeeded","triggerReason":"dependency_probe"},{"errorText":"Paused because the site showed a verification challenge. The worker's report is saved in the result summary; the job retries automatically once that is fixed.","finishedAtMs":1796242245000,"resultSummary":"12:04 PST run could not verify ASUS Vivobook Flip 16 availability: browser.open had no fresh copy within 180 minutes, and the live browser task failed — product page rendered blank (bot wall) despite two recovery attempts. No price or stock was confirmed, so the availability read remains incomplete. Per task body, no message was sent to Daisy and the watch continues to the next run (end date: Dec 13, 2026).","scheduledForMs":1796241883000,"startedAtMs":1796241883000,"status":"failed","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796231103000,"resultSummary":null,"scheduledForMs":1796231083000,"startedAtMs":1796231083000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796220320000,"resultSummary":null,"scheduledForMs":1796220283000,"startedAtMs":1796220283000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796209587000,"resultSummary":"ASUS Vivobook Flip 16 Costco stock watch run 2026-12-02 03:04 PST: browser.open could not provide a fresh copy, so a live browser recovery was used. Live browser check of the product page completed: laptop not available to buy — no Add to Cart, delivery unavailable at ZIP 92840. Price changed to $1,199.99 ($500 off, valid 11/30/26–12/13/26). No alert sent (still out of stock).","scheduledForMs":1796209483000,"startedAtMs":1796209483000,"status":"succeeded","triggerReason":"scheduled"},{"errorText":null,"finishedAtMs":1796198701000,"resultSummary":null,"scheduledForMs":1796198683000,"startedAtMs":1796198683000,"status":"succeeded","triggerReason":"scheduled"}],"dlx-ads-review-check":[{"errorText":"Paused because site:google.com needs an action only the user can take. The worker's report is saved in the result summary; the job retries automatically once that is fixed.","finishedAtMs":1796349624000,"resultSummary":"Dec 3, 2026 18:00 PST scheduled ad review check for DLX Solution Google Ads campaign 24588415610 could not be completed. The cloud browser reached the Google sign-in page but could not sign in as dlxsolution.us@gmail.com because no saved login exists for google.com and no one can enter one in a detached run. The dashboard was never reached, so the ad's approval status, campaign status, and change history after Dec 2, 2026 remain unverified. Per the task: no message was sent to Daisy; the attempt was logged. Resumes only if the check runs in Daisy's own Chrome (Muse extension) where the account is signed in.","scheduledForMs":1796349600000,"startedAtMs":1796349444000,"status":"failed","triggerReason":"scheduled"}],"dlx-content-daily":[{"errorText":null,"finishedAtMs":1796320000000,"resultSummary":"Step 2 (production) complete — batch #1 assets finished. Built the YouTube Short production assets for the approved batch #1: 7 vertical 1080×1920 on-screen text cards (hook + 5 workflows + payoff/CTA, DLX branding) plus a storyboard/filming guide with timing and spoken lines — all 7 cards visually verified. Built a reusable square stat card (“11.5 hrs reclaimed”, Zapier) for the resurface round or an X/Facebook image post. Posted log updated; rotation advanced — next run is Step 3 (short-form myth-bust/pain-point set). Nothing was posted this run. Open items for Daisy: whether to post the stat card now, and the Short's pinned-comment article link stays held until the website article is approved.","scheduledForMs":1796319720000,"startedAtMs":1796319752000,"status":"succeeded","triggerReason":"scheduled"}],"dlx-engagement-daily":[],"dlx-promo-spend-manager":[{"errorText":"The worker reported that the work is not finished; its report is in the result summary.","finishedAtMs":1796346035000,"resultSummary":"DLX promo spend-manager run 2026-12-03 17:00 PST: required promo check could not be completed. The device browser (Daisy's own Chrome via Muse extension) was unavailable; the browser task ran in the cloud browser, which is not signed in as dlxsolution.us@gmail.com and Google blocks its sign-in. No promo figures were obtained, no account changes were made, and no message was sent to Daisy per the task body. Phase remains SPEND. The miss was appended to the promo state file's run log. Next check depends on device browser availability in a future run.","scheduledForMs":1796346000000,"startedAtMs":1796345900000,"status":"failed","triggerReason":"scheduled"}],"jobs-dashboard-refresh":[]}};
+const TZ = "America/Los_Angeles";
+const fmt = new Intl.DateTimeFormat("en-US",{timeZone:TZ,weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",hour12:true});
+const fmtShort = new Intl.DateTimeFormat("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit",hour12:true});
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function ts(ms,short){ if(!ms) return "—"; return (short?fmtShort:fmt).format(new Date(ms)) + " PT"; }
+function statusLabel(s){return {active:"On track",attention:"Needs attention",pending:"Pending",archived:"Archived"}[s]||s}
+function runBadge(s){return '<span class="badge b-'+s+'">'+(s==="succeeded"?"Success":s==="failed"?"Failed":s)+'</span>'}
+
+const jobs = DATA.jobs;
+const byId = {}; jobs.forEach(j=>byId[j.id]=j);
+const active = jobs.filter(j=>j.status!=="archived");
+const archived = jobs.filter(j=>j.status==="archived");
+
+function jobCard(j){
+  return '<article class="card" onclick="showJob(\''+j.id+'\')">'
+    + '<div class="area">'+esc(j.area)+'</div>'
+    + '<h3>'+esc(j.title)+'</h3>'
+    + '<span class="badge b-'+j.status+'">'+statusLabel(j.status)+'</span>'
+    + '<div class="meta">'
+    + '<div>Schedule: <b>'+esc(j.cadenceLabel)+'</b></div>'
+    + '<div>Last run: <b>'+ts(j.lastRunAtMs)+'</b>'+(j.lastStatus?' ('+j.lastStatus+')':'')+'</div>'
+    + '<div>Next run: <b>'+ts(j.nextRunAtMs)+'</b></div>'
+    + '<div>Runs: <b>'+j.runCount+'</b> · Success: <b>'+j.successCount+'</b> · Failed: <b>'+j.failureCount+'</b></div>'
+    + '</div>'
+    + (j.statusNote?'<div class="note">'+esc(j.statusNote)+'</div>':'')
+    + '</article>';
+}
+
+function home(){
+  const counts = {active:0,attention:0,pending:0,archived:0};
+  jobs.forEach(j=>{ if(counts[j.status]!=null) counts[j.status]++; });
+  const upcoming = active.filter(j=>j.nextRunAtMs).sort((a,b)=>a.nextRunAtMs-b.nextRunAtMs);
+  const nextUp = upcoming[0];
+  const acts = [];
+  jobs.forEach(j=>{ (DATA.runsByJob[j.id]||[]).forEach(r=>acts.push({j:j,r:r})); });
+  acts.sort((a,b)=>b.r.finishedAtMs-a.r.finishedAtMs);
+  let h = '<header class="top"><h1>Jobs Dashboard</h1>'
+    + '<span class="sub">What Muse has done, what is scheduled next, and the status of every job — success, failed, pending.</span></header>'
+    + '<div class="snapshot">Static snapshot generated <b>'+ts(DATA.refreshedAtMs)+'</b> from the live Jobs Dashboard in Muse. '
+    + 'The Muse version refreshes itself daily, picks up new jobs automatically, and archives finished ones.</div>'
+    + '<div class="counts">'
+    + '<div class="count"><div class="n">'+counts.active+'</div><div class="l">On track</div></div>'
+    + '<div class="count"><div class="n">'+counts.attention+'</div><div class="l">Needs attention</div></div>'
+    + '<div class="count"><div class="n">'+counts.pending+'</div><div class="l">Pending</div></div>'
+    + '<div class="count"><div class="n">'+counts.archived+'</div><div class="l">Archived</div></div>'
+    + '</div>';
+  if(nextUp){
+    h += '<h2 class="section">Next up</h2><div class="upcoming"><div class="row">'
+      + '<span class="when">'+ts(nextUp.nextRunAtMs)+'</span><span><b>'+esc(nextUp.title)+'</b> — '+esc(nextUp.cadenceLabel)+'</span></div></div>';
+  }
+  h += '<h2 class="section">Coming up</h2><div class="upcoming">'
+    + upcoming.map(j=>'<div class="row"><span class="when">'+ts(j.nextRunAtMs)+'</span><span><b>'+esc(j.title)+'</b> · '+esc(j.area)+'</span></div>').join("")
+    + '</div>';
+  h += '<h2 class="section">Active jobs</h2><div class="grid">'
+    + active.map(jobCard).join("") + '</div>';
+  h += '<h2 class="section">Latest activity</h2><div class="activity">'
+    + acts.slice(0,12).map(x=>'<div class="row">'+runBadge(x.r.status)
+      +' <b>'+esc(x.j.title)+'</b> <span class="when">finished '+ts(x.r.finishedAtMs,true)+'</span>'
+      + (x.r.resultSummary?'<div class="note">'+esc(x.r.resultSummary)+'</div>':'')
+      + '</div>').join("")
+    + '</div>';
+  if(archived.length){
+    h += '<h2 class="section">Archive</h2><div class="grid">' + archived.map(jobCard).join("") + '</div>';
+  }
+  h += '<footer>Jobs Dashboard · DLX Solution LLC · Snapshot of '+ts(DATA.refreshedAtMs)+'</footer>';
+  document.getElementById("app").innerHTML = h;
+  window.scrollTo(0,0);
+}
+
+function showJob(id){
+  const j = byId[id]; if(!j){ home(); return; }
+  const runs = DATA.runsByJob[id]||[];
+  let h = '<button class="backbtn" onclick="home()">&larr; Back to all jobs</button>'
+    + '<div class="detail">'
+    + '<div class="area" style="color:var(--accent2);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px">'+esc(j.area)+'</div>'
+    + '<h2>'+esc(j.title)+'</h2>'
+    + '<span class="badge b-'+j.status+'">'+statusLabel(j.status)+'</span>'
+    + '<div class="meta">'
+    + '<div>Part of: <b>'+esc(j.ownerLabel)+'</b></div>'
+    + '<div>Schedule: <b>'+esc(j.scheduleText)+'</b> ('+esc(j.cadenceLabel)+')</div>'
+    + '<div>Last run: <b>'+ts(j.lastRunAtMs)+'</b>'+(j.lastStatus?' — '+j.lastStatus:'')+'</div>'
+    + '<div>Last success: <b>'+ts(j.lastSuccessAtMs)+'</b></div>'
+    + '<div>Next run: <b>'+ts(j.nextRunAtMs)+'</b></div>'
+    + '<div>Runs recorded: <b>'+j.runCount+'</b> · Success: <b>'+j.successCount+'</b> · Failed: <b>'+j.failureCount+'</b></div>'
+    + (j.endCondition?'<div>Ends when: <b>'+esc(j.endCondition)+'</b></div>':'')
+    + '</div>'
+    + (j.statusNote?'<div class="note"><b>Status note:</b> '+esc(j.statusNote)+'</div>':'')
+    + '<h2 class="section">Scope coverage</h2><ol class="scope">'
+    + j.scopeItems.map(s=>'<li>'+esc(s)+'</li>').join("") + '</ol>';
+  if(j.guardrails && j.guardrails.length){
+    h += '<h2 class="section">Guardrails</h2><ul class="guards">'
+      + j.guardrails.map(s=>'<li>'+esc(s)+'</li>').join("") + '</ul>';
+  }
+  if(j.latestRunSummary){
+    h += '<h2 class="section">Latest run summary</h2><div class="note">'+esc(j.latestRunSummary)+'</div>';
+  }
+  h += '<h2 class="section">Run history</h2>';
+  if(runs.length){
+    h += '<table class="runs"><tr><th>Scheduled</th><th>Started</th><th>Finished</th><th>Status</th><th>Result</th></tr>'
+      + runs.map(r=>'<tr><td>'+ts(r.scheduledForMs,true)+'</td><td>'+ts(r.startedAtMs,true)+'</td><td>'+ts(r.finishedAtMs,true)+'</td>'
+        + '<td>'+runBadge(r.status)+'</td><td class="sum">'+esc(r.resultSummary||r.errorText||"—")+'</td></tr>').join("")
+      + '</table>';
+  } else {
+    h += '<div class="note">No runs recorded yet.</div>';
+  }
+  h += '</div><footer>Jobs Dashboard · DLX Solution LLC · Snapshot of '+ts(DATA.refreshedAtMs)+'</footer>';
+  document.getElementById("app").innerHTML = h;
+  window.scrollTo(0,0);
+}
+home();
+</script>
+</body>
+</html>
